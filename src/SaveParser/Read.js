@@ -11,6 +11,7 @@ export default class SaveParser_Read
         this.objects                = {};
 
         this.language               = options.language;
+        this.skipLightweightObjects = options.skipLightweightObjects || false;
 
         this.arrayBuffer            = options.arrayBuffer;
         // Still used for header try not to shrink it too much as modMetadata can be longer than anticipated...
@@ -992,6 +993,53 @@ export default class SaveParser_Read
         }
     }
 
+    skipLightweightObject(lightweightVersion)
+    {
+        // Read through binary data without storing — advances cursor past one lightweight object
+        this.skipBytes(8 * 4); // rotation (4 doubles)
+        this.skipBytes(8 * 3); // translation (3 doubles)
+        this.skipBytes(8 * 3); // scale3d (3 doubles)
+
+        this.readObjectProperty(); // swatchDesc
+        this.readObjectProperty(); // materialDesc
+        this.readObjectProperty(); // patternDesc
+        this.readObjectProperty(); // skinDesc
+        this.skipBytes(4 * 4);     // primaryColor (4 floats)
+        this.skipBytes(4 * 4);     // secondaryColor (4 floats)
+        this.readObjectProperty(); // paintFinish
+        this.skipBytes(1);         // patternRotation (int8)
+        this.readObjectProperty(); // mBuiltWithRecipe
+        this.readObjectProperty(); // mBlueprintProxy
+
+        if(lightweightVersion >= 2)
+        {
+            let haveTypeSpecificData = this.readInt();
+                if(haveTypeSpecificData === 1)
+                {
+                    this.readObjectProperty(); // referenceObject
+                    this.readInt(); // Length
+                    while(true)
+                    {
+                        let subStructProperty = this.readProperty();
+                            if(subStructProperty === null){ break; }
+                    }
+                }
+        }
+
+        if(lightweightVersion >= 3)
+        {
+            this.readByte(); // serviceProvider
+            if(this.header.saveVersion >= 57)
+            {
+                this.readInt(); // playerInfoTableIndex
+            }
+            else
+            {
+                this.readByte();
+            }
+        }
+    }
+
     readLightweightBuildableSubsystem(subsystemLength)
     {
         //console.log('readLightweightBuildableSubsystem', subsystemLength);
@@ -1008,6 +1056,10 @@ export default class SaveParser_Read
                 this.worker.postMessage({command: 'transferData', data: {lightweightVersion: lightweightVersion}});
             }
 
+        // In lite mode, skip lightweight objects entirely (foundations/walls/walkways)
+        // We still need to read through the binary to advance the cursor
+        let skipLightweight = (this.skipLightweightObjects === true);
+
         let buildableLength = this.readInt();
             //console.log('buildableLength', buildableLength, 'lightweightVersion', lightweightVersion);
             for(let i = 0; i < buildableLength; i++)
@@ -1020,6 +1072,22 @@ export default class SaveParser_Read
                     }
                 let currentBuildableLength  = this.readInt();
                     objectCount            += currentBuildableLength;
+
+                    if(skipLightweight)
+                    {
+                        for(let j = 0; j < currentBuildableLength; j++)
+                        {
+                            this.skipLightweightObject(lightweightVersion);
+
+                            if(j > 0 && j % 10000 === 0)
+                            {
+                                this.worker.postMessage({command: 'loaderMessage', message: 'Skipping lightweight objects (%1$s%)...', replace: Math.round((this.currentByte - startLength) / subsystemLength * 100)});
+                                this.worker.postMessage({command: 'loaderProgress', percentage: (40 + ((this.currentByte - startLength) / subsystemLength * 10))});
+                            }
+                        }
+                        continue;
+                    }
+
                     //console.log('currentClassName', currentClassName, currentBuildableLength)
                     for(let j = 0; j < currentBuildableLength; j++)
                     {
@@ -1159,7 +1227,7 @@ export default class SaveParser_Read
                 objectsToFlush = {};
             }
 
-            console.log('Loaded ' + objectCount + ' lightweight objects...');
+            console.log((skipLightweight ? 'Skipped ' : 'Loaded ') + objectCount + ' lightweight objects...');
     }
 
     /*

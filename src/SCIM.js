@@ -17,14 +17,14 @@ export default class SCIM
 
         this.outlineClass               = 'btn-outline-warning focus';
 
-        this.staticAssetsUrl            = "https://static.satisfactory-calculator.com";
-        this.mapDataUrl                 = "https://satisfactory-calculator.com/" + this.language + "/interactive-map/index/json";
-        this.gameDataUrl                = "https://satisfactory-calculator.com/" + this.language + "/api/game";
-        this.modsDataUrl                = "https://satisfactory-calculator.com/" + this.language + "/mods/index/json";
-        this.translationDataUrl         = "https://satisfactory-calculator.com/" + this.language + "/api/map/translation";
-        this.statisticsUrl              = "https://satisfactory-calculator.com/" + this.language + "/api/statistics";
-        this.tetrominoUrl               = "https://satisfactory-calculator.com/" + this.language + "/api/tetromino";
-        this.usersUrl                   = "https://satisfactory-calculator.com/" + this.language + "/api/users";
+        this.staticAssetsUrl            = "/assets";
+        this.mapDataUrl                 = "/assets/data/map-data.json";
+        this.gameDataUrl                = "/assets/data/game-data.json";
+        this.modsDataUrl                = "/assets/data/mods-data.json";
+        this.translationDataUrl         = "/assets/data/translation.json";
+        this.statisticsUrl              = null;
+        this.tetrominoUrl               = null;
+        this.usersUrl                   = null;
 
         this.saveParserReadWorker       = '/js/InteractiveMap/build/Worker/SaveParser/Read.js';
         this.saveParserWriteWorker      = '/js/InteractiveMap/build/Worker/SaveParser/Write.js';
@@ -204,30 +204,6 @@ export default class SCIM
 
     checkVersion(currentVersion)
     {
-        let alertMessage = "Good news, a new version of the interactive map was released! Please refresh your page / browser cache to make sure you'll get the latest fixes and features.";
-            if(currentVersion !== undefined && currentVersion !== null)
-            {
-                if(currentVersion > this.scriptsVERSION)
-                {
-                    BaseLayout_Modal.alert(alertMessage);
-                    return false;
-                }
-            }
-            else
-            {
-                if(this.urlScriptsVERSION !== null)
-                {
-                    $.get(this.urlScriptsVERSION, (data) => {
-                        if(data > this.scriptsVERSION)
-                        {
-                            BaseLayout_Modal.alert(alertMessage);
-                            clearInterval(this.intervalScriptsVERSION);
-                            return false;
-                        }
-                    });
-                }
-            }
-
         return true;
     };
 }

@@ -106,8 +106,8 @@ export default class GameMap
         };
 
         this.baseLayer                  = 'gameLayer';
-        this.baseLayers.gameLayer       = L.tileLayer(this.staticUrl + '/imgMap/gameLayer/' + this.build + '/{z}/{x}/{y}.png?v=' + this.version, baseLayersOptions);
-        this.baseLayers.realisticLayer  = L.tileLayer(this.staticUrl + '/imgMap/realisticLayer/' + this.build + '/{z}/{x}/{y}.png?v=' + this.version, baseLayersOptions);
+        this.baseLayers.gameLayer       = L.tileLayer(this.staticUrl + '/imgMap/gameLayer/' + this.build + '/{z}/{x}/{y}.webp?v=' + this.version, baseLayersOptions);
+        this.baseLayers.realisticLayer  = L.tileLayer(this.staticUrl + '/imgMap/realisticLayer/' + this.build + '/{z}/{x}/{y}.webp?v=' + this.version, baseLayersOptions);
 
         // Constrain map
         this.leafletMap.setMaxBounds(this.getBounds());
@@ -194,7 +194,7 @@ export default class GameMap
                                             if(haveEntranceHeight !== false)
                                             {
                                                 entranceHeight = entranceHeight / option.markers[caveId].entrances[l].length;
-                                                currentEntrance.bindTooltip('<div class="d-flex" style="border: 25px solid #7f7f7f;border-image: url(https://static.satisfactory-calculator.com/js/InteractiveMap/img/genericTooltipBackground.png) 25 repeat;background: #7f7f7f;margin: -7px;color: #FFFFFF;text-shadow: 1px 1px 1px #000000;line-height: 16px;font-size: 12px;">\
+                                                currentEntrance.bindTooltip('<div class="d-flex" style="border: 25px solid #7f7f7f;border-image: url(/assets/js/InteractiveMap/img/genericTooltipBackground.png) 25 repeat;background: #7f7f7f;margin: -7px;color: #FFFFFF;text-shadow: 1px 1px 1px #000000;line-height: 16px;font-size: 12px;">\
                                                     <div class="justify-content-center align-self-center w-100 text-center" style="margin: -10px 0;">\
                                                         Entrance height: ' + new Intl.NumberFormat(this.language).format(Math.round(entranceHeight / 100)) + 'm\
                                                     </div>\
@@ -259,6 +259,21 @@ export default class GameMap
                                 }
                             }
 
+                            // Skip marker creation for layers we don't need (after mapColors/metadata stored above)
+                            if(window.SCIM && window.SCIM.skipLayers)
+                            {
+                                let skip = false;
+                                for(let s = 0; s < window.SCIM.skipLayers.length; s++)
+                                {
+                                    if(option.layerId.indexOf(window.SCIM.skipLayers[s]) !== -1)
+                                    {
+                                        skip = true;
+                                        break;
+                                    }
+                                }
+                                if(skip){ continue; }
+                            }
+
                             for(let l = 0; l < option.markers.length; l++)
                             {
                                 let marker  = option.markers[l];
@@ -285,7 +300,7 @@ export default class GameMap
                                     if(marker.powerNeeded !== undefined && marker.powerNeeded !== false)
                                     {
                                         currentMarkerOptions.powerNeeded    = marker.powerNeeded;
-                                        currentMarkerOptions.extraIcon      = 'https://static.satisfactory-calculator.com/img/bolt.png';
+                                        currentMarkerOptions.extraIcon      = '/assets/img/bolt.png';
                                     }
 
                                     if(marker.levelName !== undefined)
@@ -304,7 +319,7 @@ export default class GameMap
 
                                             if(marker.powerNeeded !== undefined && marker.powerNeeded !== false)
                                             {
-                                                currentMarkerOptions.extraIcon  = 'https://static.satisfactory-calculator.com/img/bolt.png';
+                                                currentMarkerOptions.extraIcon  = '/assets/img/bolt.png';
                                             }
                                         }
                                     }
@@ -829,7 +844,7 @@ export default class GameMap
         if(this.activeLayers === null)
         {
             let initialHash         = this.parseHash(location.hash);
-            let defaultLayers       = ['limestonePure', 'ironPure', 'copperPure', 'cateriumPure', 'coalPure', 'oilPure', 'hardDrives'];
+            let defaultLayers       = (window.SCIM && window.SCIM.defaultLayers) ? window.SCIM.defaultLayers : ['limestonePure', 'ironPure', 'copperPure', 'cateriumPure', 'coalPure', 'oilPure', 'hardDrives'];
 
                 if(initialHash)
                 {
@@ -994,7 +1009,7 @@ export default class GameMap
 
         if(tooltip.length > 0)
         {
-            tooltip = '<div class="d-flex" style="border: 25px solid #7f7f7f;border-image: url(https://static.satisfactory-calculator.com/js/InteractiveMap/img/genericTooltipBackground.png) 25 repeat;background: #7f7f7f;margin: -7px;color: #FFFFFF;text-shadow: 1px 1px 1px #000000;line-height: 16px;font-size: 12px;">\
+            tooltip = '<div class="d-flex" style="border: 25px solid #7f7f7f;border-image: url(/assets/js/InteractiveMap/img/genericTooltipBackground.png) 25 repeat;background: #7f7f7f;margin: -7px;color: #FFFFFF;text-shadow: 1px 1px 1px #000000;line-height: 16px;font-size: 12px;">\
                 <div class="justify-content-center align-self-center w-100 text-center" style="margin: -10px 0;">\
                     ' + tooltip.join('') + '\
                 </div>\

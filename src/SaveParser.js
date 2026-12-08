@@ -43,8 +43,9 @@ export default class SaveParser
         this.worker             = new Worker(this.workers.SaveParserRead, { type: "module" });
         this.worker.onmessage   = (e) => { this.onLoadWorkerMessage(e.data); };
         this.worker.postMessage({
-            arrayBuffer     : this.arrayBuffer,
-            language        : this.language
+            arrayBuffer                 : this.arrayBuffer,
+            language                    : this.language,
+            skipLightweightObjects      : (window.SCIM && window.SCIM.skipLightweightObjects) ? true : false
         }, [this.arrayBuffer]);
 
         $('#loaderProgressBar').css('display', 'flex');

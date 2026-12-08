@@ -154,7 +154,7 @@ export default class SubSystem_Statistics extends SubSystem
 
                     try
                     {
-                        $.post(this.baseLayout.statisticsUrl, postData);
+                        if(this.baseLayout.statisticsUrl) $.post(this.baseLayout.statisticsUrl, postData);
                     }
                     catch(error){}
                 }

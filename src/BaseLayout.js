@@ -136,15 +136,15 @@ export default class BaseLayout
         this.showCollected                      = (this.localStorage !== null && this.localStorage.getItem('mapShowCollected') !== null) ? (this.localStorage.getItem('mapShowCollected') === 'true') : true;
         this.showCircuitsColors                 = (this.localStorage !== null && this.localStorage.getItem('mapShowCircuitsColors') !== null) ? (this.localStorage.getItem('mapShowCircuitsColors') === 'true') : true;
 
-        this.showPatterns                       = (this.localStorage !== null && this.localStorage.getItem('mapShowPatterns') !== null) ? (this.localStorage.getItem('mapShowPatterns') === 'true') : true;
+        this.showPatterns                       = (window.SCIM && window.SCIM.liteMode) ? false : ((this.localStorage !== null && this.localStorage.getItem('mapShowPatterns') !== null) ? (this.localStorage.getItem('mapShowPatterns') === 'true') : true);
         this.showVehicleExtraMarker             = (this.localStorage !== null && this.localStorage.getItem('mapShowVehicleExtraMarker') !== null) ? (this.localStorage.getItem('mapShowVehicleExtraMarker') === 'true') : false;
 
-        this.useRadioactivity                   = (this.localStorage !== null && this.localStorage.getItem('mapUseRadioactivity') !== null) ? (this.localStorage.getItem('mapUseRadioactivity') === 'true') : true;
-        this.useFogOfWar                        = (this.localStorage !== null && this.localStorage.getItem('mapUseFogOfWar') !== null) ? (this.localStorage.getItem('mapUseFogOfWar') === 'true') : true;
+        this.useRadioactivity                   = (window.SCIM && window.SCIM.liteMode) ? false : ((this.localStorage !== null && this.localStorage.getItem('mapUseRadioactivity') !== null) ? (this.localStorage.getItem('mapUseRadioactivity') === 'true') : true);
+        this.useFogOfWar                        = (window.SCIM && window.SCIM.liteMode) ? false : ((this.localStorage !== null && this.localStorage.getItem('mapUseFogOfWar') !== null) ? (this.localStorage.getItem('mapUseFogOfWar') === 'true') : true);
         this.showInternalCoordinates            = (this.localStorage !== null && this.localStorage.getItem('mapInternalCoordinates') !== null) ? (this.localStorage.getItem('mapInternalCoordinates') === 'true') : true;
         this.useGlobalStats                     = (this.localStorage !== null && this.localStorage.getItem('mapUseGlobalStats') !== null) ? (this.localStorage.getItem('mapUseGlobalStats') === 'true') : true;
-        this.mapStructuresModelsQuality         = (this.localStorage !== null && this.localStorage.getItem('mapStructuresModelsQuality') !== null) ? this.localStorage.getItem('mapStructuresModelsQuality') : 'medium';
-        this.mapModelsQuality                   = (this.localStorage !== null && this.localStorage.getItem('mapModelsQuality') !== null) ? this.localStorage.getItem('mapModelsQuality') : 'high';
+        this.mapStructuresModelsQuality         = (window.SCIM && window.SCIM.liteMode) ? 'low' : ((this.localStorage !== null && this.localStorage.getItem('mapStructuresModelsQuality') !== null) ? this.localStorage.getItem('mapStructuresModelsQuality') : 'medium');
+        this.mapModelsQuality                   = (window.SCIM && window.SCIM.liteMode) ? 'low' : ((this.localStorage !== null && this.localStorage.getItem('mapModelsQuality') !== null) ? this.localStorage.getItem('mapModelsQuality') : 'high');
 
         this.detailedModels                     = {};
 
@@ -318,9 +318,14 @@ export default class BaseLayout
 
             if(this.playerLayers[layerId].subLayer !== null)
             {
+                this.playerLayers[layerId].subLayer.clearLayers();
                 this.playerLayers[layerId].layerGroup.removeLayer(this.playerLayers[layerId].subLayer);
                 this.playerLayers[layerId].subLayer = null;
                 this.satisfactoryMap.leafletMap.removeLayer(this.playerLayers[layerId].layerGroup);
+            }
+            if(this.playerLayers[layerId].elements !== undefined)
+            {
+                this.playerLayers[layerId].elements = [];
             }
             if(this.playerLayers[layerId].filters !== undefined)
             {
@@ -383,6 +388,28 @@ export default class BaseLayout
         $('#mods_resource_nodes').hide();
 
         this.detailedModels = {};
+
+        // Free heavy data to prevent memory leaks on repeated reloads
+        if(this.saveGameParser)
+        {
+            if(this.saveGameParser.worker)
+            {
+                try { this.saveGameParser.worker.terminate(); } catch(e) {}
+            }
+            this.saveGameParser = null;
+        }
+
+        this.buildableSubSystem     = null;
+        this.blueprintSubSystem     = null;
+        this.circuitSubSystem       = null;
+        this.gameStateSubSystem     = null;
+        this.pipeNetworkSubSystem   = null;
+        this.portalSubSystem        = null;
+        this.railroadSubSystem      = null;
+        this.timeSubSystem          = null;
+        this.vehicleSubSystem       = null;
+
+        this.playerLayers           = {};
 
         console.timeEnd('resetBaseLayout');
     }
@@ -456,6 +483,21 @@ export default class BaseLayout
             $('.loader h6').html(this.translate._('Loading detailed models...'));
             window.requestAnimationFrame(resolve);
         }).then(() => {
+            // Skip detailed models in lite mode (saves memory + network)
+            if(window.SCIM && window.SCIM.liteMode)
+            {
+                this.detailedModels = {};
+                if(this.saveGameParser.header.modMetadata !== undefined && this.saveGameParser.header.modMetadata !== '' && this.saveGameParser.header.modMetadata !== 'INVALID_METADATA')
+                {
+                    this.preloadMods();
+                }
+                else
+                {
+                    this.renderObjects();
+                }
+                return;
+            }
+
             $.getJSON(this.staticUrl + '/js/InteractiveMap/build/detailedModels.json?v=' + this.scriptVersion, (data) => {
                 for(let className in data)
                 {
@@ -838,6 +880,7 @@ export default class BaseLayout
 
             if(currentObject.className === '/Game/FactoryGame/Character/Creature/BP_CreatureSpawner.BP_CreatureSpawner_C')
             {
+                if(window.SCIM && window.SCIM.skipFauna){ continue; }
                 this.faunaSubsystem.creatureSpawners.push(currentObject.pathName);
                 promises.push(new Promise((resolve) => { return resolve(this.faunaSubsystem.add(currentObject)); }));
 
@@ -850,6 +893,7 @@ export default class BaseLayout
             }
             if(currentObject.className.startsWith('/Game/FactoryGame/Resource/Environment/AnimalParts/BP_'))
             {
+                if(window.SCIM && window.SCIM.skipFauna){ continue; }
                 this.addAnimalParts(currentObject);
                 continue;
             }
@@ -883,6 +927,12 @@ export default class BaseLayout
             // Store collectables total
             if(BaseLayout_ClassNameSets.worldBenefit.has(currentObject.className))
             {
+                // Skip collectables entirely in lite mode (no static markers exist)
+                if(window.SCIM && window.SCIM.skipLayers)
+                {
+                    continue;
+                }
+
                 if(this.satisfactoryMap.collectableMarkers[currentObject.pathName] !== undefined)
                 {
                     this.satisfactoryMap.collectableMarkers[currentObject.pathName].options.pathName = currentObject.pathName;
@@ -1083,6 +1133,7 @@ export default class BaseLayout
 
         if(currentObject.className === '/Game/FactoryGame/-Shared/Crate/BP_Crate.BP_Crate_C')
         {
+            if(window.SCIM && window.SCIM.liteMode){ return resolve(); }
             return resolve(this.addPlayerLootCrate(currentObject));
         }
 
@@ -1120,9 +1171,10 @@ export default class BaseLayout
             return resolve(Building_VehiclePath.add(this, currentObject));
         }
 
-        // Add fauna
-        if(currentObject.className.includes('/Game/FactoryGame/Character/Creature/Wildlife/') || currentObject.className.includes('/Game/FactoryGame/Character/Creature/Enemy/'))
+        // Add fauna (skip if disabled for embedded view)
+        if(currentObject.className.includes('/Game/FactoryGame/Character/Creature/'))
         {
+            if(window.SCIM && window.SCIM.skipFauna){ return resolve(); }
             return resolve(this.faunaSubsystem.add(currentObject));
         }
 
@@ -1562,7 +1614,7 @@ export default class BaseLayout
 
                         this.setupSubLayer('playerItemsPickupLayer', false);
 
-                        let iconImage   = 'https://static.satisfactory-calculator.com/img/mapUnknownIcon.png';
+                        let iconImage   = '/assets/img/mapUnknownIcon.png';
                             if(this.itemsData[itemId] !== undefined)
                             {
                                 iconImage = this.itemsData[itemId].image;
@@ -4589,7 +4641,7 @@ export default class BaseLayout
                 className   : className,
                 name        : className.split('/').pop(),
                 category    : 'mods',
-                image       : 'https://static.satisfactory-calculator.com/img/mapUnknownIcon.png'
+                image       : '/assets/img/mapUnknownIcon.png'
         };
 
         this.itemsData[className.split('.').pop()] = moddedItem;

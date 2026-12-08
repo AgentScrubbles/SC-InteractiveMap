@@ -334,7 +334,7 @@ export default class SubSystem_GameState extends SubSystem
                 {
                     try
                     {
-                        $.post(this.baseLayout.tetrominoUrl, {data: tetrominoData});
+                        if(this.baseLayout.tetrominoUrl) $.post(this.baseLayout.tetrominoUrl, {data: tetrominoData});
                     }
                     catch(error){} // Silently fail UCS2 caracters???
                 }

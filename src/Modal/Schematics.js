@@ -77,7 +77,7 @@ export default class Modal_Schematics
                         currentData[unkModded[j]] = {
                             className   : unkModded[j],
                             name        : unkModded[j].split('.').pop(),
-                            image       : 'https://static.satisfactory-calculator.com/img/mapUnknownIcon.png'
+                            image       : '/assets/img/mapUnknownIcon.png'
                         };
                     }
                 }
