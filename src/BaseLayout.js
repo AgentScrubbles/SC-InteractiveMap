@@ -863,7 +863,7 @@ export default class BaseLayout
                         )
                         {
                             let targetPlayer = this.saveGameParser.getTargetObject(mOwnedPawn.pathName);
-                                if(targetPlayer !== null)
+                                if(targetPlayer !== null && !(window.SCIM && window.SCIM.coverMode))
                                 {
                                     let focusZoom = (window.SCIM && window.SCIM.defaultZoom !== undefined) ? window.SCIM.defaultZoom : 7;
                                     this.satisfactoryMap.leafletMap.setView(this.satisfactoryMap.unproject(targetPlayer.transform.translation), focusZoom);
